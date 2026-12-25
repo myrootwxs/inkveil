@@ -11,13 +11,12 @@ use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::HiDpi::GetDpiForSystem;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetKeyState;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetTopWindow, GetWindow,
-    GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible,
-    MessageBoxW, SetWindowLongPtrW, SetWindowPos, SetWindowsHookExW, SystemParametersInfoW,
-    UnhookWindowsHookEx, GWL_EXSTYLE, GW_HWNDNEXT, MB_ICONWARNING, MB_OK, MSLLHOOKSTRUCT,
-    SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SPI_GETWORKAREA,
-    SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WH_MOUSE_LL,
-    WM_MOUSEWHEEL, WS_EX_TRANSPARENT,
+    CallNextHookEx, GetCursorPos, GetSystemMetrics, GetTopWindow, GetWindow, GetWindowLongPtrW,
+    GetWindowRect, IsIconic, IsWindowVisible, MessageBoxW, SetWindowLongPtrW, SetWindowPos,
+    SetWindowsHookExW, SystemParametersInfoW, UnhookWindowsHookEx, GWL_EXSTYLE, GW_HWNDNEXT,
+    MB_ICONWARNING, MB_OK, MSLLHOOKSTRUCT, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN,
+    SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SPI_GETWORKAREA, SWP_FRAMECHANGED, SWP_NOACTIVATE,
+    SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WH_MOUSE_LL, WM_MOUSEWHEEL, WS_EX_TRANSPARENT,
 };
 
 const VK_CONTROL: i32 = 0x11;
@@ -212,20 +211,6 @@ pub fn set_click_through(hwnd: isize, enabled: bool) {
                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
             );
         }
-    }
-}
-
-/// 当前前台窗口是否属于本进程。
-pub fn is_foreground_from_current_process() -> bool {
-    // SAFETY: 所有调用只读取窗口/进程标识。
-    unsafe {
-        let foreground = GetForegroundWindow();
-        if foreground.is_null() {
-            return false;
-        }
-        let mut process_id: u32 = 0;
-        GetWindowThreadProcessId(foreground, &mut process_id);
-        process_id == std::process::id()
     }
 }
 

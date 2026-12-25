@@ -1,5 +1,7 @@
 //! 墨隐 Inkveil 的 Windows 入口：窗口几何、图标、eframe 启动。
 
+#![cfg_attr(all(not(debug_assertions), not(test)), windows_subsystem = "windows")]
+
 mod app;
 mod fonts;
 mod platform;

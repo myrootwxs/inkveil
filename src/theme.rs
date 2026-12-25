@@ -66,14 +66,6 @@ pub fn panel_border() -> Color32 {
     Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, 0x3D)
 }
 
-pub fn chapter_popup_background() -> Color32 {
-    Color32::from_rgba_unmultiplied(0x1B, 0x19, 0x17, 0xF2)
-}
-
-pub fn chapter_popup_border() -> Color32 {
-    Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, 0x36)
-}
-
 pub fn scroll_indicator_color(light_text: bool) -> Color32 {
     let base = text_base_rgb(light_text);
     Color32::from_rgba_unmultiplied(base.0, base.1, base.2, 0x66)

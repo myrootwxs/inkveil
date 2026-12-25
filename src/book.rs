@@ -405,6 +405,31 @@ fn is_heading(line: &str) -> bool {
     CHINESE_HEADING.is_match(line) || SPECIAL_HEADING.is_match(line) || ENGLISH_HEADING.is_match(line)
 }
 
+/// 按章节标题筛选章节索引。
+///
+/// 查询按空白拆分为多个关键词，标题需包含全部关键词（不区分大小写）；
+/// 空查询返回全部章节索引，结果保持原书章节顺序。
+pub fn filter_chapter_indices(chapters: &[NovelChapter], query: &str) -> Vec<usize> {
+    let tokens: Vec<String> = query
+        .split_whitespace()
+        .map(|token| token.to_lowercase())
+        .collect();
+    if tokens.is_empty() {
+        return (0..chapters.len()).collect();
+    }
+    chapters
+        .iter()
+        .enumerate()
+        .filter_map(|(index, chapter)| {
+            let title = chapter.title.to_lowercase();
+            tokens
+                .iter()
+                .all(|token| title.contains(token))
+                .then_some(index)
+        })
+        .collect()
+}
+
 fn normalize_chapter_text(text: &str) -> String {
     if text.is_empty() {
         return String::new();
@@ -464,5 +489,18 @@ mod tests {
         assert_eq!(normalize_chapter_text("a\r\n\r\n\r\nb\r\n"), "a\nb");
         assert_eq!(normalize_chapter_text("  a  \n \n b "), "a\nb");
         assert_eq!(normalize_chapter_text(" \n \n"), "");
+    }
+
+    #[test]
+    fn filter_chapter_indices_matches_titles_case_insensitively() {
+        let text = "第一章 雨夜\n正文\n第二章 灯火\n正文\nChapter 3: 雨夜重逢\n正文";
+        let book = parse_text(text, "测试", "test.txt");
+        assert_eq!(filter_chapter_indices(&book.chapters, ""), vec![0, 1, 2]);
+        assert_eq!(filter_chapter_indices(&book.chapters, "  　"), vec![0, 1, 2]);
+        assert_eq!(filter_chapter_indices(&book.chapters, "雨夜"), vec![0, 2]);
+        assert_eq!(filter_chapter_indices(&book.chapters, "chapter"), vec![2]);
+        assert_eq!(filter_chapter_indices(&book.chapters, "雨夜 Chapter"), vec![2]);
+        assert_eq!(filter_chapter_indices(&book.chapters, "　灯火　"), vec![1]);
+        assert!(filter_chapter_indices(&book.chapters, "不存在").is_empty());
     }
 }
