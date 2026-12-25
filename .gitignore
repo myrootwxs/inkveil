@@ -1,6 +1,8 @@
+/target/
 dist/*
-bin/
-obj/
+legacy/csharp/src/bin/
+legacy/csharp/src/obj/
+legacy/csharp/dist/
 .vs/
 *.user
 *.pdb

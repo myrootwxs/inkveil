@@ -4,84 +4,41 @@
 
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$sourceDirectory = Join-Path $root 'src'
-$testDirectory = Join-Path $root 'tests'
-$distDirectory = Join-Path $root 'dist'
-$assetsDirectory = Join-Path $root 'assets'
-$csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-$msbuild = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\MSBuild.exe'
-$framework = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319'
-$wpf = Join-Path $framework 'WPF'
+$cargo = if ($env:CARGO) { $env:CARGO } else { 'cargo' }
 
-if (-not (Test-Path -LiteralPath $csc)) {
-    throw "未找到 C# 编译器：$csc"
-}
-if (-not (Test-Path -LiteralPath $msbuild)) {
-    throw "未找到 MSBuild：$msbuild"
+if (-not (Get-Command $cargo -ErrorAction SilentlyContinue)) {
+    throw '未找到 Cargo。请先安装 Rust 1.95 或更高版本的稳定工具链，或用 CARGO 环境变量指定 cargo.exe。'
 }
 
-if (-not (Test-Path -LiteralPath $distDirectory)) {
-    New-Item -ItemType Directory -Path $distDirectory | Out-Null
-}
-
-$icon = Join-Path $assetsDirectory 'app.ico'
-if (-not (Test-Path -LiteralPath $icon)) {
-    & (Join-Path $root 'tools\New-AppIcon.ps1') -OutputPath $icon
-}
-
-$references = @(
-    (Join-Path $framework 'System.dll')
-    (Join-Path $framework 'System.Core.dll')
-    (Join-Path $framework 'System.IO.Compression.dll')
-    (Join-Path $framework 'System.Runtime.Serialization.dll')
-    (Join-Path $framework 'System.Xml.dll')
-    (Join-Path $framework 'System.Xaml.dll')
-    (Join-Path $wpf 'WindowsBase.dll')
-    (Join-Path $wpf 'PresentationCore.dll')
-    (Join-Path $wpf 'PresentationFramework.dll')
-)
-
-Write-Host '正在编译墨隐阅读器...'
-& $msbuild (Join-Path $sourceDirectory 'Inkveil.csproj') `
-    /t:Rebuild `
-    /p:Configuration=Release `
-    /p:Platform=AnyCPU `
-    /nologo `
-    /v:minimal
-if ($LASTEXITCODE -ne 0) {
-    throw "编译失败，退出码：$LASTEXITCODE"
-}
-if (-not (Test-Path -LiteralPath (Join-Path $distDirectory 'Inkveil.exe'))) {
-    throw "编译完成但未找到输出文件：$distDirectory\Inkveil.exe"
-}
-
-Copy-Item -LiteralPath (Join-Path $sourceDirectory 'App.config') -Destination (Join-Path $distDirectory 'Inkveil.exe.config') -Force
-Write-Host "构建完成：$distDirectory\Inkveil.exe"
-
-if ($Test) {
-    $testSources = @(
-        (Join-Path $sourceDirectory 'EpubBookLoader.cs')
-        (Join-Path $sourceDirectory 'NovelBook.cs')
-        (Join-Path $sourceDirectory 'ReaderSettings.cs')
-        (Join-Path $testDirectory 'CoreTests.cs')
-    )
-    $testArguments = @(
-        '/nologo'
-        '/target:exe'
-        '/platform:anycpu'
-        '/optimize+'
-        '/debug-'
-        '/codepage:65001'
-        "/out:$distDirectory\Inkveil.Tests.exe"
-    ) + ($references | ForEach-Object { "/reference:$_" }) + $testSources
-
-    Write-Host '正在运行核心测试...'
-    & $csc $testArguments
+Push-Location -LiteralPath $root
+try {
+    Write-Host '正在编译墨隐阅读器（Rust release）...'
+    & $cargo build --release --locked --bin inkveil
     if ($LASTEXITCODE -ne 0) {
-        throw "测试程序编译失败，退出码：$LASTEXITCODE"
+        throw "编译失败，退出码：$LASTEXITCODE"
     }
-    & (Join-Path $distDirectory 'Inkveil.Tests.exe')
-    if ($LASTEXITCODE -ne 0) {
-        throw "测试失败，退出码：$LASTEXITCODE"
+
+    if ($Test) {
+        Write-Host '正在运行墨隐测试...'
+        & $cargo test --release --locked
+        if ($LASTEXITCODE -ne 0) {
+            throw "测试失败，退出码：$LASTEXITCODE"
+        }
     }
+
+    $executable = Join-Path $root 'target\release\inkveil.exe'
+    if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
+        throw "编译完成但未找到输出文件：$executable"
+    }
+
+    $distDirectory = Join-Path $root 'dist'
+    if (-not (Test-Path -LiteralPath $distDirectory)) {
+        New-Item -ItemType Directory -Path $distDirectory | Out-Null
+    }
+
+    $output = Join-Path $distDirectory 'Inkveil.exe'
+    Copy-Item -LiteralPath $executable -Destination $output -Force
+    Write-Host "构建完成：$output"
+} finally {
+    Pop-Location
 }

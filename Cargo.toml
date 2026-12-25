@@ -1,0 +1,50 @@
+[package]
+name = "inkveil"
+version = "1.0.0"
+edition = "2021"
+description = "墨隐 Inkveil —— 原生、轻量的 Windows 透明小说阅读器（Rust 重写版）"
+license = "MIT"
+build = "build.rs"
+
+[[bin]]
+name = "inkveil"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.38.1", default-features = false, features = ["default_fonts", "clipboard", "wgpu"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"
+encoding_rs = "0.8"
+roxmltree = "0.21"
+html-escape = "0.3"
+percent-encoding = "2"
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "ico", "tiff"] }
+fontdb = "0.24"
+rfd = "0.18"
+raw-window-handle = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# 本地维护的 epaint 补丁：修复两端对齐/对齐时忽略首行缩进（leading_space）的问题。
+# 仅包含上游 epaint 0.38.1 的源码与本项目的一处最小修复。
+[patch.crates-io]
+epaint = { path = "third_party/epaint" }

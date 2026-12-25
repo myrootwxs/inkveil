@@ -12,6 +12,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
       - name: Build and test
         shell: powershell
         run: .\build.ps1 -Test
@@ -21,15 +24,15 @@ jobs:
         run: |
           Get-ChildItem -LiteralPath . -Force
           Get-ChildItem -LiteralPath .\dist -Force
-          if (-not (Test-Path -LiteralPath '.\dist\Inkveil.exe')) {
+          $exe = Get-Item -LiteralPath '.\dist\Inkveil.exe' -ErrorAction SilentlyContinue
+          if ($null -eq $exe -or $exe.Length -le 0) {
             throw 'Inkveil.exe was not produced.'
           }
+          Write-Host "Inkveil.exe size: $($exe.Length) bytes"
 
       - name: Upload application
         uses: actions/upload-artifact@v4
         with:
           name: Inkveil
-          path: |
-            ${{ github.workspace }}/dist/Inkveil.exe
-            ${{ github.workspace }}/dist/Inkveil.exe.config
+          path: ${{ github.workspace }}/dist/Inkveil.exe
           if-no-files-found: error
